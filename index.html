@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sart – Create Without Limits</title>
+  <meta name="description" content="Sart is a powerful online photo & video editor with AI tools, AI security alerts, free first month, and secure single-session accounts." />
+  <meta property="og:title" content="Sart – Create Without Limits" />
+  <meta property="og:description" content="Online photo & video editor with Sart AI tools and real-time AI security alerts." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #8b5cf6;
+      --primary-dark: #7c3aed;
+      --accent: #ec4899;
+      --accent2: #06b6d4;
+      --gradient: linear-gradient(135deg, #8b5cf6 0%, #ec4899 50%, #f59e0b 100%);
+      --gradient-soft: linear-gradient(135deg, rgba(139,92,246,0.25), rgba(236,72,153,0.2));
+      --bg: #0b0b10;
+      --surface: #14141c;
+      --surface-2: #1e1e2a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #2a2a3a;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Animated background orbs */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      z-index: -1;
+      animation: float 18s ease-in-out infinite;
+    }
+    body::before {
+      width: 420px; height: 420px;
+      background: #8b5cf6;
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 380px; height: 380px;
+      background: #ec4899;
+      bottom: -80px; right: -80px;
+      animation-delay: -6s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -30px) scale(1.05); }
+      66% { transform: translate(-30px, 20px) scale(0.95); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(139,92,246,0.3); }
+      50% { box-shadow: 0 0 40px rgba(236,72,153,0.45); }
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(11, 11, 16, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(139,92,246,0.2);
+      padding: 0 24px; height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      height: 38px; width: auto; border-radius: 10px;
+      box-shadow: 0 0 16px rgba(139,92,246,0.4);
+      transition: transform 0.3s;
+    }
+    .logo:hover { transform: scale(1.08) rotate(-3deg); }
+    .brand {
+      font-size: 1.5rem; font-weight: 800;
+      background: var(--gradient);
+      background-size: 200% 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: gradientShift 6s ease infinite;
+    }
+    .nav-links { display: flex; gap: 22px; list-style: none; }
+    .nav-links a {
+      font-size: 0.92rem; color: var(--text-muted);
+      transition: color 0.25s; position: relative;
+    }
+    .nav-links a::after {
+      content: ""; position: absolute; left: 0; bottom: -4px;
+      width: 0; height: 2px; background: var(--gradient);
+      transition: width 0.3s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    .auth-pill {
+      font-size: 0.8rem; color: #cbd5e1;
+      background: var(--surface-2);
+      border: 1px solid rgba(139,92,246,0.3);
+      padding: 6px 12px; border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    .mobile-menu-btn {
+      display: none; background: transparent; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 1.2rem; cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 10px 20px; border-radius: 9999px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid rgba(148,163,184,0.3);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-2);
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .btn-primary {
+      background: var(--gradient);
+      background-size: 200% 200%;
+      color: white;
+      animation: gradientShift 5s ease infinite;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+    }
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 8px 30px rgba(236,72,153,0.5);
+    }
+    .btn-lg { padding: 15px 32px; font-size: 1.05rem; }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 130px 24px 90px;
+      position: relative;
+    }
+    .hero::before {
+      content: "";
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% -10%, rgba(139,92,246,0.35), transparent),
+        radial-gradient(ellipse 50% 40% at 85% 60%, rgba(236,72,153,0.2), transparent),
+        radial-gradient(ellipse 40% 30% at 15% 70%, rgba(6,182,212,0.15), transparent);
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.35);
+      padding: 8px 18px; border-radius: 9999px;
+      font-size: 0.88rem; color: #86efac; margin-bottom: 28px;
+      animation: fadeUp 0.7s ease both, pulseGlow 3s ease-in-out infinite;
+    }
+    .badge span { color: var(--success); font-weight: 700; }
+    .hero h1 {
+      font-size: clamp(2.6rem, 6.5vw, 4.5rem); font-weight: 900; line-height: 1.08;
+      max-width: 860px; margin-bottom: 22px;
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+    .hero h1 .gradient {
+      background: var(--gradient);
+      background-size: 200% 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: gradientShift 5s ease infinite;
+    }
+    .hero p {
+      font-size: 1.22rem; color: var(--text-muted); max-width: 580px; margin-bottom: 40px;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+    .hero-cta {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    /* SECTIONS */
+    .section { padding: 90px 24px; max-width: 1200px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 56px; }
+    .section-header h2 {
+      font-size: 2.4rem; font-weight: 800; margin-bottom: 14px;
+      background: linear-gradient(90deg, #fff, #c4b5fd, #f9a8d4);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .section-header p { color: var(--text-muted); font-size: 1.12rem; max-width: 600px; margin: 0 auto; }
+
+    .features-grid, .security-grid, .ai-grid, .account-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px;
+    }
+
+    .feature-card, .security-card, .ai-card, .account-card {
+      background: linear-gradient(160deg, rgba(30,30,42,0.9), rgba(20,20,28,0.95));
+      border: 1px solid rgba(139,92,246,0.15);
+      border-radius: 18px; padding: 28px;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before, .ai-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--gradient); background-size: 200% 100%;
+      opacity: 0; transition: opacity 0.3s; animation: gradientShift 4s ease infinite;
+    }
+    .feature-card:hover, .ai-card:hover {
+      border-color: rgba(139,92,246,0.5);
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 20px 40px rgba(139,92,246,0.2);
+    }
+    .feature-card:hover::before, .ai-card:hover::before { opacity: 1; }
+
+    .feature-icon, .ai-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: var(--gradient); background-size: 200% 200%;
+      animation: gradientShift 6s ease infinite;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(139,92,246,0.35);
+      transition: transform 0.3s;
+    }
+    .feature-card:hover .feature-icon,
+    .ai-card:hover .ai-icon { transform: scale(1.12) rotate(5deg); }
+
+    .feature-card h3, .ai-card h3, .security-card h3, .account-card h3 {
+      font-size: 1.15rem; margin-bottom: 8px; font-weight: 700;
+    }
+    .feature-card p, .ai-card p, .security-card p {
+      color: var(--text-muted); font-size: 0.95rem;
+    }
+
+    /* AI ALERTS */
+    .alert-box {
+      background: linear-gradient(160deg, rgba(30,30,42,0.95), rgba(20,20,28,0.98));
+      border: 1px solid rgba(139,92,246,0.2);
+      border-radius: 18px; padding: 28px; margin-top: 40px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    .alert-item {
+      display: flex; gap: 16px; align-items: flex-start;
+      padding: 16px; border-radius: 14px; margin-bottom: 12px;
+      background: rgba(11,11,16,0.6); border: 1px solid rgba(42,42,58,0.8);
+      transition: transform 0.25s, border-color 0.25s;
+    }
+    .alert-item:hover { transform: translateX(6px); border-color: rgba(139,92,246,0.4); }
+    .alert-item:last-child { margin-bottom: 0; }
+    .alert-dot {
+      width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .alert-dot.green { background: var(--success); color: var(--success); }
+    .alert-dot.yellow { background: var(--warning); color: var(--warning); }
+    .alert-dot.red { background: var(--danger); color: var(--danger); }
+    .alert-content h4 { font-size: 1rem; margin-bottom: 4px; }
+    .alert-content p { color: var(--text-muted); font-size: 0.9rem; }
+
+    /* PRICING */
+    .pricing {
+      background: linear-gradient(180deg, rgba(30,30,42,0.6), rgba(20,20,28,0.9));
+      border-radius: 28px; padding: 52px 24px; margin: 0 16px;
+      border: 1px solid rgba(139,92,246,0.15);
+    }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px; max-width: 1000px; margin: 0 auto;
+    }
+    .price-card {
+      background: var(--bg); border: 1px solid rgba(139,92,246,0.2);
+      border-radius: 20px; padding: 34px; position: relative; transition: all 0.35s;
+    }
+    .price-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(139,92,246,0.2); }
+    .price-card.popular {
+      background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--gradient) border-box;
+      border: 2px solid transparent;
+      box-shadow: 0 0 40px rgba(139,92,246,0.25);
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+    .popular-badge {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      background: var(--gradient); background-size: 200% 200%;
+      animation: gradientShift 4s ease infinite;
+      color: white; font-size: 0.78rem; font-weight: 700;
+      padding: 5px 16px; border-radius: 9999px;
+      box-shadow: 0 4px 15px rgba(236,72,153,0.4);
+    }
+    .price-card h3 { font-size: 1.35rem; margin-bottom: 8px; font-weight: 700; }
+    .price { font-size: 2.6rem; font-weight: 900; margin: 16px 0 4px; }
+    .price span { font-size: 1rem; font-weight: 400; color: var(--text-muted); }
+    .price-note { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .price-features { list-style: none; margin-bottom: 28px; }
+    .price-features li { padding: 8px 0; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; }
+    .price-features li::before {
+      content: "✓"; color: var(--success); font-weight: 800;
+      background: rgba(34,197,94,0.15); width: 22px; height: 22px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; flex-shrink: 0;
+    }
+
+    /* ACCOUNT */
+    .account-card ul { list-style: none; }
+    .account-card li { padding: 7px 0; color: var(--text-muted); font-size: 0.95rem; display: flex; gap: 10px; }
+    .account-card li::before { content: "•"; color: var(--primary); font-weight: 700; }
+
+    /* AUTH */
+    .auth-section {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px; max-width: 920px; margin: 0 auto;
+    }
+    .auth-card {
+      background: linear-gradient(160deg, rgba(30,30,42,0.95), rgba(20,20,28,0.98));
+      border: 1px solid rgba(139,92,246,0.2);
+      border-radius: 20px; padding: 34px; transition: box-shadow 0.3s;
+    }
+    .auth-card:hover { box-shadow: 0 12px 40px rgba(139,92,246,0.15); }
+    .auth-card h3 { font-size: 1.45rem; margin-bottom: 8px; font-weight: 700; }
+    .auth-card > p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.9rem; margin-bottom: 6px; color: var(--text-muted); }
+    .form-group input {
+      width: 100%; padding: 13px 16px; border-radius: 12px;
+      border: 1px solid rgba(42,42,58,0.9); background: rgba(11,11,16,0.7);
+      color: var(--text); font-size: 0.95rem; outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .form-group input:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(139,92,246,0.2);
+    }
+    .form-note { font-size: 0.85rem; color: var(--text-muted); margin-top: 14px; text-align: center; }
+
+    /* RULES */
+    .rules { max-width: 720px; margin: 0 auto; }
+    .rule-item {
+      background: linear-gradient(160deg, rgba(30,30,42,0.9), rgba(20,20,28,0.95));
+      border: 1px solid rgba(139,92,246,0.15);
+      border-radius: 14px; padding: 22px 26px; margin-bottom: 12px;
+      transition: transform 0.25s, border-color 0.25s;
+    }
+    .rule-item:hover { transform: translateX(6px); border-color: rgba(139,92,246,0.4); }
+    .rule-item h4 { margin-bottom: 6px; font-size: 1.08rem; font-weight: 700; }
+    .rule-item p { color: var(--text-muted); font-size: 0.95rem; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid rgba(139,92,246,0.15);
+      padding: 52px 24px; text-align: center; color: var(--text-muted); font-size: 0.9rem;
+      background: linear-gradient(180deg, transparent, rgba(139,92,246,0.05));
+    }
+    footer .brand {
+      display: inline-block; margin-bottom: 12px; font-size: 1.3rem;
+      background: var(--gradient); background-size: 200% 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: gradientShift 6s ease infinite;
+    }
+    .footer-links {
+      display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 12px;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* TOAST */
+    #sart-toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 999;
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid rgba(139,92,246,0.45);
+      padding: 14px 20px; border-radius: 14px; font-size: 0.92rem;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transform: translateY(12px);
+      transition: all 0.25s ease; max-width: 340px;
+    }
+    #sart-toast.show { opacity: 1; transform: translateY(0); }
+    #sart-toast.error { border-color: rgba(239,68,68,0.65); }
+    #sart-toast.success { border-color: rgba(34,197,94,0.65); }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex; flex-direction: column; position: absolute;
+        top: 68px; left: 0; right: 0; background: rgba(11,11,16,0.97);
+        padding: 18px 24px; border-bottom: 1px solid var(--border); gap: 14px;
+      }
+      .mobile-menu-btn { display: inline-flex; }
+      .auth-pill { display: none; }
+    }
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 2.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <img src="logo.jpg" alt="Sart logo" class="logo" />
+      <span class="brand">Sart</span>
+    </div>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#sart-ai">Sart AI</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#account">Account</a></li>
+      <li><a href="#auth">Sign up</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span id="auth-status" class="auth-pill">Not logged in</span>
+      <a href="#auth" id="login-nav-btn" class="btn btn-ghost">Log in</a>
+      <button type="button" id="logout-nav-btn" class="btn btn-ghost" onclick="sartLogout()" style="display:none;">Log out</button>
+      <a href="#pricing" class="btn btn-primary">Start free month</a>
+      <button type="button" class="mobile-menu-btn" onclick="document.getElementById('nav-links').classList.toggle('open')" aria-label="Toggle menu">☰</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="badge">
+      <span>New</span> · First month free · 50 starter AI credits + AI security alerts
+    </div>
+    <h1>
+      Create without limits<br />
+      with <span class="gradient">Sart</span>
+    </h1>
+    <p>
+      Powerful online photo &amp; video editor with Sart AI tools and real-time AI security alerts.
+      Free for 30 days — then simple low-cost plans.
+    </p>
+    <div class="hero-cta">
+      <a href="#pricing" class="btn btn-primary btn-lg">Claim your free month</a>
+      <a href="#sart-ai" class="btn btn-ghost btn-lg">Explore Sart AI</a>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="section-header">
+      <h2>Everything you need to create</h2>
+      <p>High-quality tools designed for creators, social media, and everyday editing.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">✏️</div>
+        <h3>Photo &amp; Video Editor</h3>
+        <p>Crop, retouch, layers, masks, text, and precise adjustments in one clean workspace.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <h3>Filters &amp; Effects</h3>
+        <p>Hundreds of professional filters, overlays, and creative effects ready to apply.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📎</div>
+        <h3>Stickers &amp; Assets</h3>
+        <p>Huge library of stickers, frames, fonts and templates for social media posts.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Works Everywhere</h3>
+        <p>Edit on desktop or mobile browser. No install required — just open and create.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">☁️</div>
+        <h3>Cloud Projects</h3>
+        <p>Save your work securely in the cloud and continue editing from your active device.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Fast Export</h3>
+        <p>Export in high quality for social media, print, or web with one click.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sart-ai">
+    <div class="section-header">
+      <h2>Sart AI</h2>
+      <p>Powerful AI tools for every subscriber. Free trial users receive 50 starter credits for 30 days. Pro and Creator plans unlock advanced tools and higher limits.</p>
+    </div>
+
+    <p style="text-align:center; color:var(--text-muted); margin-bottom:28px; font-size:0.95rem;">
+      <span style="color:var(--success); font-weight:600;">Included in Free Trial</span> · 
+      <span style="color:#a78bfa; font-weight:600;">Pro</span> · 
+      <span style="color:var(--accent); font-weight:600;">Creator</span>
+    </p>
+
+    <div class="ai-grid">
+      <div class="ai-card">
+        <div class="ai-icon">🪄</div>
+        <h3>AI Background Remover</h3>
+        <p>Remove backgrounds from photos in one click with clean edges and high accuracy. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">✨</div>
+        <h3>AI Enhance &amp; Upscale</h3>
+        <p>Improve image quality, reduce noise, and upscale photos while keeping details sharp. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🖌️</div>
+        <h3>AI Generative Fill</h3>
+        <p>Expand images, remove unwanted objects, or fill empty areas with smart AI generation. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🎭</div>
+        <h3>AI Style Transfer</h3>
+        <p>Apply artistic styles and creative looks to your photos instantly. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🔍</div>
+        <h3>AI Object Select</h3>
+        <p>Automatically detect and select subjects so you can edit them faster. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🛡️</div>
+        <h3>AI Security Guard</h3>
+        <p>Real-time monitoring that watches for unusual login activity and protects your account. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">👤</div>
+        <h3>AI Portrait Studio</h3>
+        <p>Retouch skin, enhance eyes, adjust lighting and create studio-quality portraits automatically. <strong style="color:#a78bfa">Pro +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🎬</div>
+        <h3>AI Video Enhance</h3>
+        <p>Stabilize, upscale, denoise and improve colour in short videos with one click. <strong style="color:#a78bfa">Pro +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">📝</div>
+        <h3>AI Text &amp; Caption</h3>
+        <p>Generate smart captions, titles and hashtags for social posts from your image. <strong style="color:#a78bfa">Pro +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🌈</div>
+        <h3>AI Colour Match</h3>
+        <p>Match the colour grade of any reference photo to keep a consistent look across projects. <strong style="color:#a78bfa">Pro +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🧩</div>
+        <h3>AI Batch Processing</h3>
+        <p>Apply the same AI edits to dozens of photos at once and export them together. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🧠</div>
+        <h3>AI Creative Assistant</h3>
+        <p>Describe what you want in plain words and let AI suggest layouts, effects and compositions. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🖼️</div>
+        <h3>AI Image Generator</h3>
+        <p>Create original images from text prompts and use them directly inside your projects. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🔄</div>
+        <h3>AI Face Swap &amp; Relight</h3>
+        <p>Swap faces carefully or relight a scene to match a different time of day. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">📊</div>
+        <h3>AI Smart Crop</h3>
+        <p>Automatically crop for Instagram, TikTok, YouTube and other platforms with best composition. <strong style="color:#a78bfa">Pro +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🔐</div>
+        <h3>AI Content Guard</h3>
+        <p>Scans exports for sensitive content and helps you stay safe before posting. <strong style="color:var(--success)">Free Trial +</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">📖</div>
+        <h3>AI Story Generator</h3>
+        <p>Describe an idea and get a full short story with scenes, dialogue and mood. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🎥</div>
+        <h3>AI Video Generator</h3>
+        <p>Turn a story or prompt into short video clips. Generate 5–10 second scenes that continue the story. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">▶️</div>
+        <h3>AI Story Continuation</h3>
+        <p>Continue any story with the next 5–10 second video clip. Keep the same characters, style and mood automatically. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🎬</div>
+        <h3>AI Scene Builder</h3>
+        <p>Break a story into ordered scenes and generate matching short video clips for each part. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🗣️</div>
+        <h3>Auto Voice Generator</h3>
+        <p>Automatically create natural-sounding AI voices from any text or story. Multiple languages, tones and styles. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🎙️</div>
+        <h3>AI Voice &amp; Narration</h3>
+        <p>Add AI voice-over to your 5–10 second story clips so the narration matches the video automatically. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🔊</div>
+        <h3>Voice Style Library</h3>
+        <p>Choose from many AI voice styles (calm, energetic, storytelling, news, character voices) in one click. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🌍</div>
+        <h3>Multi-Language Voices</h3>
+        <p>Generate voice in different languages and accents while keeping the same story and video timing. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">📜</div>
+        <h3>AI Script to Video</h3>
+        <p>Paste a short script and receive a sequence of 5–10 second video clips that follow the story. <strong style="color:var(--accent)">Creator</strong></p>
+      </div>
+    </div>
+
+    <div class="alert-box" style="margin-top:48px">
+      <h3 style="font-size:1.3rem; margin-bottom:8px">AI Security Alerts System</h3>
+      <p style="color:var(--text-muted); margin-bottom:20px; font-size:0.95rem">
+        Sart AI constantly watches your account for suspicious behaviour and sends clear alerts.
+      </p>
+
+      <div class="alert-item">
+        <div class="alert-dot green"></div>
+        <div class="alert-content">
+          <h4>Normal activity</h4>
+          <p>Login from your usual device session. No action needed.</p>
+        </div>
+      </div>
+
+      <div class="alert-item">
+        <div class="alert-dot yellow"></div>
+        <div class="alert-content">
+          <h4>New location detected</h4>
+          <p>Someone tried to log in from a new city or device. You receive an alert and can review the session.</p>
+        </div>
+      </div>
+
+      <div class="alert-item">
+        <div class="alert-dot red"></div>
+        <div class="alert-content">
+          <h4>Suspicious login blocked</h4>
+          <p>Multiple failed password attempts or high-risk activity. The attempt is blocked and you are notified immediately.</p>
+        </div>
+      </div>
+
+      <div class="alert-item">
+        <div class="alert-dot yellow"></div>
+        <div class="alert-content">
+          <h4>Second device attempt</h4>
+          <p>Because only one active session can stay logged in, a new login automatically signs out the previous browser session and alerts you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="security">
+    <div class="section-header">
+      <h2>Strong security by design</h2>
+      <p>We protect your account, your files, and your payments.</p>
+    </div>
+    <div class="security-grid">
+      <div class="security-card">
+        <h3>🔒 One active session per account</h3>
+        <p>Only one active session token stays signed in at a time. A new login from another browser/device signs out the previous session.</p>
+      </div>
+      <div class="security-card">
+        <h3>🛡️ Encrypted connection</h3>
+        <p>All traffic uses HTTPS / TLS encryption so your login details and projects stay private.</p>
+      </div>
+      <div class="security-card">
+        <h3>🔑 Secure login</h3>
+        <p>Authentication is powered by Supabase Auth with hashed passwords and email verification.</p>
+      </div>
+      <div class="security-card">
+        <h3>💳 Safe payments</h3>
+        <p>We never store full card numbers. Payments are handled by trusted merchant-of-record processors.</p>
+      </div>
+      <div class="security-card">
+        <h3>📂 Private projects</h3>
+        <p>Row Level Security ensures each user can only access their own profile and data.</p>
+      </div>
+      <div class="security-card">
+        <h3>🤖 AI Security Guard</h3>
+        <p>Automated checks detect session conflicts and alert you immediately.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="section-header">
+      <h2>Simple, fair pricing</h2>
+      <p>Every new member gets a full month free with 50 starter AI credits. Upgrade anytime.</p>
+    </div>
+    <div class="pricing">
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Free Trial</h3>
+          <div class="price">$0 <span>/ first month</span></div>
+          <p class="price-note">50 starter AI credits for 30 days — no credit card required</p>
+          <ul class="price-features">
+            <li>Core editor tools unlocked</li>
+            <li>50 starter Sart AI credits</li>
+            <li>AI Security Alerts</li>
+            <li>Export in high quality</li>
+            <li>Cancel anytime</li>
+          </ul>
+          <a href="#auth" class="btn btn-primary" style="width:100%">Start free month</a>
+        </div>
+
+        <div class="price-card popular">
+          <div class="popular-badge">Most popular</div>
+          <h3>Pro</h3>
+          <div class="price">$4.99 <span>/ month</span></div>
+          <p class="price-note">After your free month. Billed monthly.</p>
+          <ul class="price-features">
+            <li>Everything in Free Trial</li>
+            <li>AI Portrait Studio</li>
+            <li>AI Video Enhance</li>
+            <li>AI Text &amp; Caption</li>
+            <li>AI Colour Match &amp; Smart Crop</li>
+            <li>Unlimited exports · No watermarks</li>
+            <li>Priority AI processing</li>
+            <li>Cloud project storage</li>
+          </ul>
+          <button type="button" class="btn btn-primary" style="width:100%" onclick="startPlanCheckout('pro')">Continue with Pro</button>
+        </div>
+
+        <div class="price-card">
+          <h3>Creator</h3>
+          <div class="price">$9.99 <span>/ month</span></div>
+          <p class="price-note">For heavy users and small teams</p>
+          <ul class="price-features">
+            <li>Everything in Pro</li>
+            <li>AI Batch Processing</li>
+            <li>AI Creative Assistant</li>
+            <li>AI Image Generator</li>
+            <li>AI Face Swap &amp; Relight</li>
+            <li>AI Story Generator</li>
+            <li>AI Video Generator (5–10s clips)</li>
+            <li>AI Story Continuation</li>
+            <li>AI Scene Builder &amp; Script to Video</li>
+            <li>Auto Voice Generator</li>
+            <li>AI Voice &amp; Narration</li>
+            <li>Voice Style Library</li>
+            <li>Multi-Language Voices</li>
+            <li>Early access to new AI tools</li>
+            <li>Priority support</li>
+          </ul>
+          <button type="button" class="btn btn-primary" style="width:100%" onclick="startPlanCheckout('creator')">Go Creator</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="account">
+    <div class="section-header">
+      <h2>Your account &amp; payments</h2>
+      <p>Clear control over billing, subscription, and how you get charged.</p>
+    </div>
+    <div class="account-grid">
+      <div class="account-card">
+        <h3>How billing works</h3>
+        <ul>
+          <li>First 30 days are completely free</li>
+          <li>After the free month you choose a paid plan</li>
+          <li>You are charged only when the free period ends</li>
+          <li>Billing is monthly and clearly shown in your account</li>
+          <li>You can cancel or change plan at any time</li>
+        </ul>
+      </div>
+      <div class="account-card">
+        <h3>Payment methods</h3>
+        <ul>
+          <li>Major credit and debit cards accepted</li>
+          <li>Secure checkout through trusted payment providers</li>
+          <li>We never store your full card number</li>
+          <li>Receipts and invoices available in your account</li>
+          <li>Automatic renewal can be turned off anytime</li>
+        </ul>
+      </div>
+      <div class="account-card">
+        <h3>Account control</h3>
+        <ul>
+          <li>View current plan and remaining AI credits</li>
+          <li>Update payment method in one place</li>
+          <li>Download past invoices</li>
+          <li>Active session guard logs out old devices</li>
+          <li>Delete account and data when you want</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="auth">
+    <div class="section-header">
+      <h2>Create your account</h2>
+      <p>Start your free month in less than a minute. No credit card required.</p>
+    </div>
+    <div class="auth-section">
+      <div class="auth-card">
+        <h3>Sign up</h3>
+        <p>Get 50 starter AI credits for 30 days free.</p>
+        <form onsubmit="event.preventDefault(); sartSignUp(this.fullName.value, this.email.value, this.password.value);">
+          <div class="form-group">
+            <label>Full name</label>
+            <input type="text" name="fullName" placeholder="Your name" required />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Create a strong password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px">Create free account</button>
+        </form>
+        <p class="form-note">By signing up you agree to the single-session rule and terms of use.</p>
+      </div>
+
+      <div class="auth-card">
+        <h3>Log in</h3>
+        <p>Welcome back. Only one active session stays logged in.</p>
+        <form onsubmit="event.preventDefault(); sartLogin(this.email.value, this.password.value);">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px">Log in</button>
+        </form>
+        <p class="form-note">Connected live to Supabase Auth.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rules">
+    <div class="section-header">
+      <h2>How accounts work</h2>
+      <p>Clear rules so everyone gets a fair and secure experience.</p>
+    </div>
+    <div class="rules">
+      <div class="rule-item">
+        <h4>1 month free for every new member</h4>
+        <p>When you create an account you automatically receive a 30-day free trial with 50 starter AI credits. No payment is required to start.</p>
+      </div>
+      <div class="rule-item">
+        <h4>After the free month</h4>
+        <p>You can continue with a paid plan (Pro $4.99/month or Creator $9.99/month) or stay on a limited free version. You choose what happens next.</p>
+      </div>
+      <div class="rule-item">
+        <h4>One active session per account</h4>
+        <p>For security and to prevent account sharing, only one active session can stay logged in at the same time. A new login from another device signs out the previous session automatically.</p>
+      </div>
+      <div class="rule-item">
+        <h4>AI Security Alerts</h4>
+        <p>Sart AI watches for unusual login activity and sends clear alerts so you stay in control.</p>
+      </div>
+      <div class="rule-item">
+        <h4>Payments &amp; cancellation</h4>
+        <p>You are only charged after the free month if you choose a paid plan. You can cancel anytime from your account settings — no hidden fees.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="brand">Sart</div>
+    <p>© 2026 Sart. Create without limits.</p>
+    <p style="margin-top:8px">One account · One active session · Sart AI · AI Security Alerts · Fair pricing</p>
+    <div class="footer-links">
+      <a href="#rules">Terms &amp; Rules</a>
+      <a href="#security">Privacy &amp; Security</a>
+      <a href="#account">Billing &amp; Refunds</a>
+    </div>
+  </footer>
+
+  <div id="sart-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://skmvouxuinyfvjjtqnhh.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zpt3hW7E5ulK1HyJBwDaUA_FBbv6s_A';
+    const CHECKOUT_URLS = {
+      pro: 'https://YOUR_STORE.lemonsqueezy.com/checkout/buy/PRO_VARIANT_ID',
+      creator: 'https://YOUR_STORE.lemonsqueezy.com/checkout/buy/CREATOR_VARIANT_ID'
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const SESSION_STORAGE_KEY = 'sart_active_session_id';
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const el = document.getElementById('sart-toast');
+      el.textContent = message;
+      el.className = 'show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = ''; }, 4000);
+    }
+
+    function getOrCreateSessionId() {
+      let id = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(SESSION_STORAGE_KEY, id);
+      }
+      return id;
+    }
+
+    async function ensureProfile(user, registerSession = false) {
+      const { data: existing, error: selErr } = await sb
+        .from('profiles')
+        .select('id, email, plan, credits, active_session_id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (selErr) throw selErr;
+
+      const sessionId = getOrCreateSessionId();
+
+      if (!existing) {
+        const { data: created, error: insErr } = await sb
+          .from('profiles')
+          .insert({
+            id: user.id,
+            email: user.email,
+            plan: 'free_trial',
+            credits: 50,
+            active_session_id: sessionId
+          })
+          .select()
+          .single();
+        if (insErr) throw insErr;
+        return created;
+      }
+
+      if (registerSession) {
+        const { data: updated, error: updErr } = await sb
+          .from('profiles')
+          .update({
+            active_session_id: sessionId,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', user.id)
+          .select()
+          .single();
+        if (updErr) throw updErr;
+        return updated;
+      }
+
+      return existing;
+    }
+
+    function renderUserStatus(profile) {
+      const statusEl = document.getElementById('auth-status');
+      const loginBtn = document.getElementById('login-nav-btn');
+      const logoutBtn = document.getElementById('logout-nav-btn');
+
+      if (!profile) {
+        statusEl.textContent = 'Not logged in';
+        loginBtn.style.display = 'inline-flex';
+        logoutBtn.style.display = 'none';
+        return;
+      }
+      statusEl.textContent = `${profile.email} · ${profile.plan} · ${profile.credits} cr`;
+      loginBtn.style.display = 'none';
+      logoutBtn.style.display = 'inline-flex';
+    }
+
+    async function sartSignUp(fullName, email, password) {
+      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) {
+        return showToast('Please paste your full Supabase publishable key first.', 'error');
+      }
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName } }
+      });
+      if (error) return showToast('Sign up error: ' + error.message, 'error');
+
+      if (data.session && data.user) {
+        const profile = await ensureProfile(data.user, true);
+        renderUserStatus(profile);
+        showToast('Account created & signed in!', 'success');
+      } else {
+        showToast('Account created! Please verify your email, then log in.', 'success');
+      }
+    }
+
+    async function sartLogin(email, password) {
+      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) {
+        return showToast('Please paste your full Supabase publishable key first.', 'error');
+      }
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showToast('Login error: ' + error.message, 'error');
+
+      const profile = await ensureProfile(data.user, true);
+      renderUserStatus(profile);
+      showToast('Logged in successfully!', 'success');
+    }
+
+    async function sartLogout() {
+      await sb.auth.signOut();
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      renderUserStatus(null);
+      showToast('Logged out.', 'info');
+    }
+
+    async function checkSessionGuard() {
+      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) return;
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await sb
+        .from('profiles')
+        .select('email, plan, credits, active_session_id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const localSessionId = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (profile && localSessionId && profile.active_session_id && profile.active_session_id !== localSessionId) {
+        showToast('Another session signed in. Signing out this device.', 'error');
+        await sartLogout();
+        return;
+      }
+      if (profile) renderUserStatus(profile);
+    }
+
+    async function startPlanCheckout(tier) {
+      const baseUrl = CHECKOUT_URLS[tier];
+      if (!baseUrl || baseUrl.includes('YOUR_STORE')) {
+        return showToast('Add your Lemon Squeezy checkout URLs in CHECKOUT_URLS first.', 'error');
+      }
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) {
+        document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
+        return showToast('Please log in or sign up first.', 'info');
+      }
+      const url = `${baseUrl}?checkout[email]=${encodeURIComponent(user.email)}&checkout[custom][user_id]=${encodeURIComponent(user.id)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        ensureProfile(session.user, false).then(renderUserStatus).catch(console.error);
+      } else {
+        renderUserStatus(null);
+      }
+    });
+
+    checkSessionGuard().catch(console.error);
+    setInterval(() => { checkSessionGuard().catch(console.error); }, 30000);
+  </script>
+</body>
+</html>
