@@ -153,10 +153,11 @@
       animation: gradientShift 5s ease infinite;
       box-shadow: 0 4px 20px rgba(139,92,246,0.4);
     }
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       transform: translateY(-3px) scale(1.03);
       box-shadow: 0 8px 30px rgba(236,72,153,0.5);
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-lg { padding: 15px 32px; font-size: 1.05rem; }
 
     /* HERO */
@@ -254,6 +255,57 @@
     }
     .feature-card p, .ai-card p, .security-card p {
       color: var(--text-muted); font-size: 0.95rem;
+    }
+
+    /* LIVE AI STUDIO */
+    .studio-box {
+      background: linear-gradient(160deg, rgba(30,30,42,0.95), rgba(20,20,28,0.98));
+      border: 1px solid rgba(139,92,246,0.32);
+      border-radius: 22px; padding: 30px; margin-top: 38px;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.4);
+    }
+    .studio-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tool-chip {
+      background: var(--surface-2); color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: 9999px;
+      padding: 8px 16px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tool-chip.active, .tool-chip:hover {
+      color: var(--text); border-color: var(--primary);
+      background: rgba(139,92,246,0.22);
+    }
+    .studio-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;
+    }
+    .studio-textarea {
+      width: 100%; min-height: 112px; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(11,11,16,0.75);
+      color: var(--text); font-size: 0.95rem; resize: vertical; outline: none;
+    }
+    .studio-textarea:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(139,92,246,0.2);
+    }
+    .studio-file {
+      width: 100%; padding: 10px; border-radius: 12px;
+      border: 1px dashed rgba(139,92,246,0.45); background: rgba(11,11,16,0.55);
+      color: var(--text-muted); font-size: 0.88rem; margin-top: 12px;
+    }
+    .studio-preview {
+      min-height: 260px; border-radius: 16px;
+      border: 1px solid var(--border); background: rgba(11,11,16,0.75);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 16px; text-align: center; gap: 14px;
+    }
+    .studio-preview img {
+      max-width: 100%; max-height: 360px; border-radius: 12px; object-fit: contain;
+    }
+    .studio-meta {
+      font-size: 0.85rem; color: var(--text-muted); margin-top: 10px;
     }
 
     /* AI ALERTS */
@@ -429,6 +481,7 @@
     </ul>
     <div class="nav-actions">
       <span id="auth-status" class="auth-pill">Not logged in</span>
+      <span id="credits-pill" class="auth-pill" style="display:none;">0 cr</span>
       <a href="#auth" id="login-nav-btn" class="btn btn-ghost">Log in</a>
       <button type="button" id="logout-nav-btn" class="btn btn-ghost" onclick="sartLogout()" style="display:none;">Log out</button>
       <a href="#pricing" class="btn btn-primary">Start free month</a>
@@ -499,7 +552,59 @@
       <p>Powerful AI tools for every subscriber. Free trial users receive 50 starter credits for 30 days. Pro and Creator plans unlock advanced tools and higher limits.</p>
     </div>
 
-    <p style="text-align:center; color:var(--text-muted); margin-bottom:28px; font-size:0.95rem;">
+    <div class="studio-box" id="ai-studio">
+      <div class="studio-top">
+        <div>
+          <h3 style="font-size:1.3rem;">Live AI Studio (Gemini)</h3>
+          <p style="color:var(--text-muted); font-size:0.9rem;">
+            Credits are verified &amp; deducted securely on the server via <code>/api/generate</code>.
+          </p>
+        </div>
+        <div class="auth-pill" id="studio-cost-label">Cost: 2 credits</div>
+      </div>
+
+      <div class="studio-tools" role="tablist" aria-label="AI tools">
+        <button type="button" class="tool-chip active" data-tool="text-to-image" data-cost="2">🖼️ Text to Image (2 cr)</button>
+        <button type="button" class="tool-chip" data-tool="photo-enhance" data-cost="1">✨ Enhance (1 cr)</button>
+        <button type="button" class="tool-chip" data-tool="bg-remove" data-cost="1">🪄 BG Remove (1 cr)</button>
+        <button type="button" class="tool-chip" data-tool="style-transfer" data-cost="2">🎭 Style Transfer (2 cr)</button>
+      </div>
+
+      <div class="studio-grid" style="margin-top:18px;">
+        <div>
+          <label for="aiPrompt" style="display:block; font-size:0.9rem; color:var(--text-muted); margin-bottom:6px;">
+            Prompt / Instructions
+          </label>
+          <textarea
+            id="aiPrompt"
+            class="studio-textarea"
+            placeholder="Describe what you want to generate or edit (e.g. studio product photo on clean dark background)..."
+          ></textarea>
+
+          <input
+            id="aiImageInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            class="studio-file"
+          />
+
+          <div style="display:flex; gap:12px; align-items:center; margin-top:16px; flex-wrap:wrap;">
+            <button type="button" id="aiGenerateBtn" class="btn btn-primary">Generate with Sart AI</button>
+            <a id="aiDownloadBtn" class="btn btn-ghost" download="sart-ai-result.png" style="display:none;">Download</a>
+          </div>
+          <p class="studio-meta" id="aiStatusText">Ready. Sign in to use your starter credits.</p>
+        </div>
+
+        <div class="studio-preview" id="aiPreviewBox">
+          <span id="aiPlaceholder" style="color:var(--text-muted); font-size:0.92rem;">
+            Generated image preview will appear here.
+          </span>
+          <img id="aiResultImg" alt="Sart AI output" style="display:none;" />
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align:center; color:var(--text-muted); margin:34px 0 28px; font-size:0.95rem;">
       <span style="color:var(--success); font-weight:600;">Included in Free Trial</span> · 
       <span style="color:#a78bfa; font-weight:600;">Pro</span> · 
       <span style="color:var(--accent); font-weight:600;">Creator</span>
@@ -820,7 +925,7 @@
       <div class="auth-card">
         <h3>Sign up</h3>
         <p>Get 50 starter AI credits for 30 days free.</p>
-        <form onsubmit="event.preventDefault(); sartSignUp(this.fullName.value, this.email.value, this.password.value);">
+        <form id="signup-form" onsubmit="event.preventDefault(); sartSignUp(this);">
           <div class="form-group">
             <label>Full name</label>
             <input type="text" name="fullName" placeholder="Your name" required />
@@ -833,6 +938,7 @@
             <label>Password</label>
             <input type="password" name="password" placeholder="Create a strong password" minlength="6" required />
           </div>
+          <p id="signup-error" role="alert" style="display:none; color:var(--danger); font-size:0.88rem; margin:-6px 0 10px;"></p>
           <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px">Create free account</button>
         </form>
         <p class="form-note">By signing up you agree to the single-session rule and terms of use.</p>
@@ -841,7 +947,7 @@
       <div class="auth-card">
         <h3>Log in</h3>
         <p>Welcome back. Only one active session stays logged in.</p>
-        <form onsubmit="event.preventDefault(); sartLogin(this.email.value, this.password.value);">
+        <form id="login-form" onsubmit="event.preventDefault(); sartLogin(this);">
           <div class="form-group">
             <label>Email</label>
             <input type="email" name="email" placeholder="you@example.com" required />
@@ -850,6 +956,7 @@
             <label>Password</label>
             <input type="password" name="password" placeholder="Your password" required />
           </div>
+          <p id="login-error" role="alert" style="display:none; color:var(--danger); font-size:0.88rem; margin:-6px 0 10px;"></p>
           <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px">Log in</button>
         </form>
         <p class="form-note">Connected live to Supabase Auth.</p>
@@ -908,6 +1015,7 @@
     };
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    window.supabaseClient = sb;
     const SESSION_STORAGE_KEY = 'sart_active_session_id';
 
     let toastTimer = null;
@@ -973,61 +1081,136 @@
 
     function renderUserStatus(profile) {
       const statusEl = document.getElementById('auth-status');
+      const creditsPill = document.getElementById('credits-pill');
       const loginBtn = document.getElementById('login-nav-btn');
       const logoutBtn = document.getElementById('logout-nav-btn');
+      const aiStatus = document.getElementById('aiStatusText');
 
       if (!profile) {
         statusEl.textContent = 'Not logged in';
+        creditsPill.style.display = 'none';
         loginBtn.style.display = 'inline-flex';
         logoutBtn.style.display = 'none';
+        if (aiStatus) aiStatus.textContent = 'Ready. Sign in to use your starter credits.';
         return;
       }
-      statusEl.textContent = `${profile.email} · ${profile.plan} · ${profile.credits} cr`;
+      statusEl.textContent = `${profile.email} · ${profile.plan}`;
+      creditsPill.textContent = `${profile.credits} cr`;
+      creditsPill.style.display = 'inline-flex';
       loginBtn.style.display = 'none';
       logoutBtn.style.display = 'inline-flex';
+      if (aiStatus) aiStatus.textContent = `Signed in (${profile.credits} credits remaining).`;
     }
 
-    async function sartSignUp(fullName, email, password) {
-      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) {
-        return showToast('Please paste your full Supabase publishable key first.', 'error');
-      }
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } }
-      });
-      if (error) return showToast('Sign up error: ' + error.message, 'error');
+    async function sartSignUp(form) {
+      const fullName = form.fullName.value.trim();
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      const errorEl = document.getElementById('signup-error');
+      const submitBtn = form.querySelector('button[type="submit"]');
 
-      if (data.session && data.user) {
+      if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.textContent = '';
+      }
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating account...';
+      }
+
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
+        });
+        if (error) {
+          if (errorEl) {
+            errorEl.textContent = 'Sign up error: ' + error.message;
+            errorEl.style.display = 'block';
+          }
+          form.password.value = '';
+          return showToast('Sign up error: ' + error.message, 'error');
+        }
+
+        if (data.session && data.user) {
+          const profile = await ensureProfile(data.user, true);
+          renderUserStatus(profile);
+          form.reset();
+          showToast('Account created & signed in!', 'success');
+        } else {
+          form.reset();
+          showToast('Account created! Please verify your email, then log in.', 'success');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create free account';
+        }
+      }
+    }
+
+    async function sartLogin(form) {
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      const errorEl = document.getElementById('login-error');
+      const submitBtn = form.querySelector('button[type="submit"]');
+
+      if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.textContent = '';
+      }
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Logging in...';
+      }
+
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          const msg = /invalid login credentials/i.test(error.message)
+            ? 'Password එක වැරදියි (හෝ Email එක නිවැරදි නැත).'
+            : 'Login error: ' + error.message;
+
+          if (errorEl) {
+            errorEl.textContent = msg;
+            errorEl.style.display = 'block';
+          }
+          form.password.value = '';
+          form.password.focus();
+          showToast(msg, 'error');
+          return;
+        }
+
         const profile = await ensureProfile(data.user, true);
         renderUserStatus(profile);
-        showToast('Account created & signed in!', 'success');
-      } else {
-        showToast('Account created! Please verify your email, then log in.', 'success');
-      }
-    }
 
-    async function sartLogin(email, password) {
-      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) {
-        return showToast('Please paste your full Supabase publishable key first.', 'error');
+        // Login සාර්ථක වූ පසු Email & Password fields මකන්න
+        form.reset();
+        if (errorEl) {
+          errorEl.style.display = 'none';
+          errorEl.textContent = '';
+        }
+        showToast('Logged in successfully!', 'success');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Log in';
+        }
       }
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return showToast('Login error: ' + error.message, 'error');
-
-      const profile = await ensureProfile(data.user, true);
-      renderUserStatus(profile);
-      showToast('Logged in successfully!', 'success');
     }
 
     async function sartLogout() {
       await sb.auth.signOut();
       localStorage.removeItem(SESSION_STORAGE_KEY);
+      document.getElementById('login-form')?.reset();
+      document.getElementById('signup-form')?.reset();
       renderUserStatus(null);
       showToast('Logged out.', 'info');
     }
 
     async function checkSessionGuard() {
-      if (SUPABASE_PUBLISHABLE_KEY.includes('YOUR_FULL')) return;
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return;
 
@@ -1058,6 +1241,120 @@
       }
       const url = `${baseUrl}?checkout[email]=${encodeURIComponent(user.email)}&checkout[custom][user_id]=${encodeURIComponent(user.id)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    /* LIVE AI STUDIO WIRING */
+    let selectedTool = 'text-to-image';
+    let selectedCost = 2;
+
+    document.querySelectorAll('.tool-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.tool-chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedTool = chip.dataset.tool || 'text-to-image';
+        selectedCost = Number(chip.dataset.cost || 1);
+        const costLabel = document.getElementById('studio-cost-label');
+        if (costLabel) costLabel.textContent = `Cost: ${selectedCost} credits`;
+      });
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const aiGenBtn = document.getElementById('aiGenerateBtn');
+    if (aiGenBtn) {
+      aiGenBtn.addEventListener('click', async () => {
+        const promptEl = document.getElementById('aiPrompt');
+        const fileEl = document.getElementById('aiImageInput');
+        const imgEl = document.getElementById('aiResultImg');
+        const placeholderEl = document.getElementById('aiPlaceholder');
+        const downloadEl = document.getElementById('aiDownloadBtn');
+        const statusEl = document.getElementById('aiStatusText');
+        const creditsPill = document.getElementById('credits-pill');
+
+        const prompt = (promptEl?.value || '').trim();
+        const file = fileEl?.files?.[0] || null;
+
+        if (!prompt && !file) {
+          return showToast('Enter a prompt or upload an image first.', 'error');
+        }
+
+        const { data: sessionData } = await sb.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (!token) {
+          document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
+          return showToast('Please log in first to use Sart AI.', 'info');
+        }
+
+        let imageBase64 = '';
+        let mimeType = 'image/png';
+        if (file) {
+          mimeType = file.type || 'image/png';
+          imageBase64 = await fileToBase64(file);
+        }
+
+        aiGenBtn.disabled = true;
+        const prevLabel = aiGenBtn.textContent;
+        aiGenBtn.textContent = 'Generating...';
+        if (statusEl) statusEl.textContent = 'Calling Gemini via /api/generate...';
+
+        try {
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              tool: selectedTool,
+              prompt,
+              imageBase64,
+              mimeType
+            })
+          });
+
+          const json = await res.json();
+          if (!res.ok) {
+            const msg = json.error || `Generation failed (${res.status})`;
+            if (statusEl) statusEl.textContent = msg;
+            return showToast(msg, 'error');
+          }
+
+          if (json.resultUrl && imgEl) {
+            imgEl.src = json.resultUrl;
+            imgEl.style.display = 'block';
+            if (placeholderEl) placeholderEl.style.display = 'none';
+            if (downloadEl) {
+              downloadEl.href = json.resultUrl;
+              downloadEl.style.display = 'inline-flex';
+            }
+          }
+
+          if (typeof json.credits === 'number' && creditsPill) {
+            creditsPill.textContent = `${json.credits} cr`;
+            creditsPill.style.display = 'inline-flex';
+          }
+          if (statusEl) {
+            statusEl.textContent =
+              typeof json.credits === 'number'
+                ? `Done! Remaining credits: ${json.credits}`
+                : 'Done!';
+          }
+          showToast('Sart AI generated your image!', 'success');
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Network error: ' + err.message;
+          showToast('Network error: ' + err.message, 'error');
+        } finally {
+          aiGenBtn.disabled = false;
+          aiGenBtn.textContent = prevLabel;
+        }
+      });
     }
 
     sb.auth.onAuthStateChange((_event, session) => {
